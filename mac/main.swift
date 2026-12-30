@@ -56,15 +56,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Keep macOS from slowing the timer down in the background.
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "Clicking")
 
-        if !dryRun {
-            let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
-        }
         let t = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
         t.schedule(deadline: .now(), repeating: .milliseconds(10), leeway: .milliseconds(1))
         t.setEventHandler { [weak self] in self?.tick() }
         t.resume()
         timer = t
+
+        if !dryRun && !AXIsProcessTrusted() { askForPermission() }
+    }
+
+    private func askForPermission() {
+        // Adds the app to the Accessibility list. macOS only shows its own message the first
+        // time, so say what is needed on every launch until the permission is on.
+        let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([prompt: false] as CFDictionary)
+        let alert = NSAlert()
+        alert.messageText = "Auto Clicker can't click yet"
+        alert.informativeText = "Turn on the switch next to Auto Clicker in Accessibility settings. If the switch is already on, turn it off and on again.\n\nIt starts clicking \(Int(pauseSeconds)) seconds later, wherever your mouse is. Control+Shift pauses it."
+        alert.addButton(withTitle: "Open Settings")
+        alert.addButton(withTitle: "Quit")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        } else {
+            NSApp.terminate(nil)
+        }
     }
 
     func applicationWillTerminate(_ note: Notification) { releaseAll() }
