@@ -166,11 +166,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let key = heldKey {
             if t >= keyUpTime {
                 releaseKey()
-                if key == keyS { press(keyW, t) }
+                if key == keyS { press(keyW) }
             }
         } else if t >= nextKeys {
             nextKeys = t + keyIntervalSeconds
-            press(keyS, t)
+            press(keyS)
         }
     }
 
@@ -201,10 +201,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         e.post(tap: .cghidEventTap)
     }
 
-    private func press(_ key: CGKeyCode, _ t: Double) {
+    private func press(_ key: CGKeyCode) {
         heldKey = key
-        keyUpTime = t + keyHoldSeconds
         sendKey(key, true)
+        keyUpTime = now + keyHoldSeconds
     }
 
     private func releaseKey() {

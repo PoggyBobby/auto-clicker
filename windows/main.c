@@ -101,12 +101,12 @@ static void tick(void) {
         if (t >= keyUpAt) {
             WORD was = heldKey;
             sendKey(was, FALSE);
-            if (was == SCAN_S) { sendKey(SCAN_W, TRUE); keyUpAt = t + KEY_HOLD; }
+            if (was == SCAN_S) { sendKey(SCAN_W, TRUE); keyUpAt = GetTickCount64() + KEY_HOLD; }
         }
     } else if (t >= nextKeys) {
         nextKeys = t + KEY_EVERY;
         sendKey(SCAN_S, TRUE);
-        keyUpAt = t + KEY_HOLD;
+        keyUpAt = GetTickCount64() + KEY_HOLD;
     }
 }
 
