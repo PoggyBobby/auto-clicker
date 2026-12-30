@@ -1,6 +1,6 @@
 # Auto Clicker
 
-Clicks wherever your mouse is, 8 times a second. Every 40 seconds it also holds S for a quarter of a second, then W for a quarter of a second.
+Clicks wherever your mouse is, 8 times a second. Every 40 seconds it also holds S for 0.25 seconds, then W for 0.35 seconds.
 
 **Download:** [Windows](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker.exe) · [Mac](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker-Mac.dmg)
 

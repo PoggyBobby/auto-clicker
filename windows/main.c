@@ -9,7 +9,8 @@
 // ---- Settings, in milliseconds ----
 #define CLICK_EVERY    125    // 8 clicks a second
 #define CLICK_HOLD     30
-#define KEY_HOLD       250    // how long S is held, then W
+#define S_HOLD         250    // S goes first
+#define W_HOLD         350    // then W straight after
 #define KEY_EVERY      40000  // time from one S+W to the next
 #define PAUSE_FOR      30000  // how long Ctrl+Shift pauses it
 #define START_DELAY    5000   // time to get the mouse in place after opening
@@ -101,12 +102,12 @@ static void tick(void) {
         if (t >= keyUpAt) {
             WORD was = heldKey;
             sendKey(was, FALSE);
-            if (was == SCAN_S) { sendKey(SCAN_W, TRUE); keyUpAt = GetTickCount64() + KEY_HOLD; }
+            if (was == SCAN_S) { sendKey(SCAN_W, TRUE); keyUpAt = GetTickCount64() + W_HOLD; }
         }
     } else if (t >= nextKeys) {
         nextKeys = t + KEY_EVERY;
         sendKey(SCAN_S, TRUE);
-        keyUpAt = GetTickCount64() + KEY_HOLD;
+        keyUpAt = GetTickCount64() + S_HOLD;
     }
 }
 

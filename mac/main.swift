@@ -3,12 +3,20 @@
 import AppKit
 import ApplicationServices
 
-// ---- Settings: change these, then run mac/build.sh ----
-let clicksPerSecond = 8.0
-let keyHoldSeconds = 0.25      // how long S is held, then W
-let keyIntervalSeconds = 40.0  // time from one S+W to the next
-let pauseSeconds = 30.0        // how long Control+Shift pauses it
-let startDelaySeconds = 5.0    // time to get the mouse in place after opening
+// ---- Settings ----
+// Change one without rebuilding, which would reset the app's permission. For example:
+//   defaults write io.github.poggybobby.autoclicker wHoldSeconds -float 0.4
+// then quit and reopen the app. "defaults delete" with the same names puts it back.
+func setting(_ name: String, _ standard: Double) -> Double {
+    let saved = UserDefaults.standard.double(forKey: name)
+    return saved > 0 ? saved : standard
+}
+let clicksPerSecond = setting("clicksPerSecond", 8)
+let sHoldSeconds = setting("sHoldSeconds", 0.25)            // S goes first
+let wHoldSeconds = setting("wHoldSeconds", 0.35)            // then W straight after
+let keyIntervalSeconds = setting("keyIntervalSeconds", 40)  // time from one S+W to the next
+let pauseSeconds = setting("pauseSeconds", 30)              // how long Control+Shift pauses it
+let startDelaySeconds = setting("startDelaySeconds", 5)     // time to get the mouse in place after opening
 // -----------------------------------------------------
 
 let keyW: CGKeyCode = 13
@@ -204,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func press(_ key: CGKeyCode) {
         heldKey = key
         sendKey(key, true)
-        keyUpTime = now + keyHoldSeconds
+        keyUpTime = now + (key == keyS ? sHoldSeconds : wHoldSeconds)
     }
 
     private func releaseKey() {

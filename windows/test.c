@@ -46,7 +46,7 @@ int main(void) {
     double rate = firstClick ? before / ((pausedAt - firstClick) / 1000.0) : 0;
     long long gap = (long long)(wDown - sDown - sHeld);  // S must come first, with W straight after
     printf("clicks %d, %.2f a second; S held %llums, then W %lldms later, held %llums; clicks after Ctrl+Shift %d\n", before, rate, sHeld, gap, wHeld, after);
-    BOOL ok = rate > 7 && rate < 9 && sDown && wDown && sHeld > 200 && sHeld < 320 && wHeld > 200 && wHeld < 320 && gap >= 0 && gap < 60 && after == 0;
+    BOOL ok = rate > 7 && rate < 9 && sDown && wDown && sHeld > 200 && sHeld < 320 && wHeld > 300 && wHeld < 420 && gap >= 0 && gap < 60 && after == 0;
     puts(ok ? "PASS" : "FAIL");
     return !ok;
 }
