@@ -1,7 +1,7 @@
 [Setup]
 AppId={{6B0E3F0B-7B5C-4B7E-9C55-2C0E5D0C8A11}
 AppName=Auto Clicker
-AppVersion=1.0.1
+AppVersion=1.1.0
 AppPublisher=PoggyBobby
 DefaultDirName={autopf}\Auto Clicker
 DisableProgramGroupPage=yes

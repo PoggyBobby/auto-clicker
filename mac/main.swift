@@ -1,12 +1,12 @@
-// Auto Clicker: clicks wherever the mouse is, and taps W then S on a schedule.
+// Auto Clicker: clicks wherever the mouse is, and taps S then W on a schedule.
 // Control+Shift pauses it. Quit from the menu bar icon.
 import AppKit
 import ApplicationServices
 
 // ---- Settings: change these, then run mac/build.sh ----
 let clicksPerSecond = 8.0
-let keyHoldSeconds = 0.5       // how long W is held, then S
-let keyIntervalSeconds = 40.0  // time from one W+S to the next
+let keyHoldSeconds = 0.25      // how long S is held, then W
+let keyIntervalSeconds = 40.0  // time from one S+W to the next
 let pauseSeconds = 30.0        // how long Control+Shift pauses it
 let startDelaySeconds = 5.0    // time to get the mouse in place after opening
 // -----------------------------------------------------
@@ -162,15 +162,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             nextClick = nextClick + step > t ? nextClick + step : t + step
         }
 
-        // Keys: W, then S straight after
+        // Keys: S, then W straight after
         if let key = heldKey {
             if t >= keyUpTime {
                 releaseKey()
-                if key == keyW { press(keyS, t) }
+                if key == keyS { press(keyW, t) }
             }
         } else if t >= nextKeys {
             nextKeys = t + keyIntervalSeconds
-            press(keyW, t)
+            press(keyS, t)
         }
     }
 

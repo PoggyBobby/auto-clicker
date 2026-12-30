@@ -25,6 +25,8 @@ jobs:
           mkdir -p build dist
           (cd windows && windres app.rc ../build/app.o)
           gcc -O2 -Wall -Wextra -Werror -mwindows -static windows/main.c build/app.o -o build/AutoClicker.exe
+          cp build/AutoClicker.exe dist/Auto-Clicker.exe
+          echo "Windows files it needs:"; objdump -p dist/Auto-Clicker.exe | grep "DLL Name"
           gcc -O2 -Wall -static windows/test.c -o build/test.exe -luser32
       - name: Build the installer
         shell: pwsh
@@ -33,19 +35,21 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y }
           & $iscc /Q windows\installer.iss
           if ($LASTEXITCODE) { exit 1 }
-      - name: Install it, then check real input and full timing side by side
+      - name: Check the installer, then real input and full timing side by side
         shell: pwsh
         run: |
           Start-Process -Wait dist\Auto-Clicker-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
           $dir = "$env:LOCALAPPDATA\Programs\Auto Clicker"
           if (!(Test-Path "$dir\AutoClicker.exe")) { $dir = "$env:ProgramFiles\Auto Clicker" }
 
+          if ((Get-FileHash "$dir\AutoClicker.exe").Hash -ne (Get-FileHash dist\Auto-Clicker.exe).Hash) { 'installed file differs'; exit 1 }
+
           # Full timing: a dry run that sends no input, with a pause from 10s to 40s.
           $dry = Start-Process build\AutoClicker.exe -ArgumentList '--dry-run','build\dry.log' -PassThru
           $clock = [Diagnostics.Stopwatch]::StartNew()
 
-          # Real input: the installed app clicking and typing into a test window.
-          $app = Start-Process "$dir\AutoClicker.exe" -PassThru
+          # Real input: the exact file people download, clicking and typing into a test window.
+          $app = Start-Process dist\Auto-Clicker.exe -PassThru
           & build\test.exe
           $bad = $LASTEXITCODE -ne 0
           Stop-Process $app

@@ -1,8 +1,8 @@
 # Auto Clicker
 
-Clicks wherever your mouse is, 8 times a second. Every 40 seconds it also holds W for half a second, then S for half a second.
+Clicks wherever your mouse is, 8 times a second. Every 40 seconds it also holds S for a quarter of a second, then W for a quarter of a second.
 
-**Download:** [Windows](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker-Windows-Setup.exe) · [Mac](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker-Mac.dmg)
+**Download:** [Windows](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker.exe) · [Mac](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker-Mac.dmg)
 
 ## Using it
 
@@ -10,9 +10,11 @@ Clicks wherever your mouse is, 8 times a second. Every 40 seconds it also holds 
 - Press **Ctrl+Shift** (Control+Shift on a Mac) to pause for 30 seconds. Press it again to restart the 30 seconds.
 - To quit, pause it, then use its icon: near the clock on Windows, in the menu bar on a Mac.
 
-## Installing on Windows (64-bit)
+## Windows (64-bit)
 
-The installer isn't signed, so Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**. If a game runs as administrator, run Auto Clicker as administrator too, or Windows blocks its input.
+It's one file with nothing to install: download it and double-click it. If you'd rather have a Start menu shortcut and an uninstaller, use the [installer](https://github.com/PoggyBobby/auto-clicker/releases/latest/download/Auto-Clicker-Windows-Setup.exe).
+
+It isn't signed, so Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**. If a game runs as administrator, run Auto Clicker as administrator too, or Windows blocks its input.
 
 ## Installing on a Mac (macOS 13 or later)
 

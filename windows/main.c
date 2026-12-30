@@ -1,4 +1,4 @@
-// Auto Clicker: clicks wherever the mouse is, and taps W then S on a schedule.
+// Auto Clicker: clicks wherever the mouse is, and taps S then W on a schedule.
 // Ctrl+Shift pauses it. Quit from the icon near the clock.
 #define UNICODE
 #define _UNICODE
@@ -9,8 +9,8 @@
 // ---- Settings, in milliseconds ----
 #define CLICK_EVERY    125    // 8 clicks a second
 #define CLICK_HOLD     30
-#define KEY_HOLD       500    // how long W is held, then S
-#define KEY_EVERY      40000  // time from one W+S to the next
+#define KEY_HOLD       250    // how long S is held, then W
+#define KEY_EVERY      40000  // time from one S+W to the next
 #define PAUSE_FOR      30000  // how long Ctrl+Shift pauses it
 #define START_DELAY    5000   // time to get the mouse in place after opening
 // -----------------------------------
@@ -101,11 +101,11 @@ static void tick(void) {
         if (t >= keyUpAt) {
             WORD was = heldKey;
             sendKey(was, FALSE);
-            if (was == SCAN_W) { sendKey(SCAN_S, TRUE); keyUpAt = t + KEY_HOLD; }
+            if (was == SCAN_S) { sendKey(SCAN_W, TRUE); keyUpAt = t + KEY_HOLD; }
         }
     } else if (t >= nextKeys) {
         nextKeys = t + KEY_EVERY;
-        sendKey(SCAN_W, TRUE);
+        sendKey(SCAN_S, TRUE);
         keyUpAt = t + KEY_HOLD;
     }
 }
