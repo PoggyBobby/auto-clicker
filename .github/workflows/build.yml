@@ -1,0 +1,78 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/*.dmg, if-no-files-found: error }
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app
+        run: |
+          mkdir -p build dist
+          (cd windows && windres app.rc ../build/app.o)
+          gcc -O2 -Wall -Wextra -Werror -mwindows -static windows/main.c build/app.o -o build/AutoClicker.exe
+          gcc -O2 -Wall -static windows/test.c -o build/test.exe -luser32
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc /Q windows\installer.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install it, then check real input and full timing side by side
+        shell: pwsh
+        run: |
+          Start-Process -Wait dist\Auto-Clicker-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          $dir = "$env:LOCALAPPDATA\Programs\Auto Clicker"
+          if (!(Test-Path "$dir\AutoClicker.exe")) { $dir = "$env:ProgramFiles\Auto Clicker" }
+
+          # Full timing: a dry run that sends no input, with a pause from 10s to 40s.
+          $dry = Start-Process build\AutoClicker.exe -ArgumentList '--dry-run','build\dry.log' -PassThru
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+
+          # Real input: the installed app clicking and typing into a test window.
+          $app = Start-Process "$dir\AutoClicker.exe" -PassThru
+          & build\test.exe
+          $bad = $LASTEXITCODE -ne 0
+          Stop-Process $app
+
+          Start-Sleep -Milliseconds ([Math]::Max(0, 62000 - $clock.ElapsedMilliseconds))
+          Stop-Process $dry
+          $log = Get-Content build\dry.log
+          $log | Where-Object { $_ -notmatch 'click' }
+          $clicks = $log | Where-Object { $_ -match 'click down' } | ForEach-Object { [double]$_.Split()[0] }
+          $w = @($log | Where-Object { $_ -match 'W down' } | ForEach-Object { [double]$_.Split()[0] })
+          $on = @($clicks | Where-Object { $_ -ge 41 -and $_ -lt 61 }).Count
+          $off = @($clicks | Where-Object { $_ -gt 10.1 -and $_ -lt 40 }).Count
+          "clicks in 20s: $on (want about 160); while paused: $off (want 0); W presses: $w (want 40s apart)"
+          if ($on -lt 155 -or $on -gt 165 -or $off -or $w.Count -ne 2 -or [Math]::Abs($w[1] - $w[0] - 40) -gt 0.2) { $bad = $true }
+          Start-Process -Wait "$dir\unins000.exe" -ArgumentList '/VERYSILENT'
+          exit [int]$bad
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/*.exe, if-no-files-found: error }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Auto Clicker $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
