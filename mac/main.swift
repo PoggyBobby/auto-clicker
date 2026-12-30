@@ -18,6 +18,39 @@ let clickHoldSeconds = 0.03
 // Dry run: prints what it would do, sends no input, and fakes Control+Shift from 10.0s to 10.3s.
 let dryRun = CommandLine.arguments.contains("--dry-run")
 
+// Since macOS 27.3 people can allow an app to control only some apps, and AXIsProcessTrusted() can
+// say yes when clicking is still blocked. So ask about sending input, or about all apps.
+// These two names are looked up by hand so the app still builds and runs on older macOS.
+enum Access {
+    private static func constant(_ name: String) -> CFString? {
+        guard let p = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }
+        return p.assumingMemoryBound(to: Optional<Unmanaged<CFString>>.self).pointee?.takeUnretainedValue()
+    }
+    private static let target = constant("kAXTrustedCheckOptionTargetBundleIdentifier")
+    private static let allApps = constant("kAXTrustedCheckTargetAllApplications")
+
+    private static func trustedForAllApps(prompt: Bool) -> Bool {
+        var options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompt]
+        if let target, let allApps { options[target as String] = allApps }
+        return AXIsProcessTrustedWithOptions(options as CFDictionary)
+    }
+
+    static var granted: Bool {
+        if CGPreflightPostEventAccess() { return true }
+        return target != nil && allApps != nil && trustedForAllApps(prompt: false)
+    }
+    // macOS 27.3 moved this permission to a page with a new name.
+    static var steps: String {
+        allApps != nil
+            ? "In System & App Protection Override, choose Auto Clicker and turn on \"Control Your Entire Mac and All Apps\"."
+            : "In Accessibility settings, turn on the switch next to Auto Clicker. If it is already on, turn it off and on again."
+    }
+    static func request() { _ = trustedForAllApps(prompt: true) }
+    static var report: String {
+        "send input: \(CGPreflightPostEventAccess()), old check: \(AXIsProcessTrusted()), all-apps check available: \(target != nil && allApps != nil), all apps: \(trustedForAllApps(prompt: false))"
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let stateLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -27,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let launched = ProcessInfo.processInfo.systemUptime
 
     private var trusted = false
+    private var nextAccessCheck = 0.0
     private var askedForPermission = false
     private var idleUntil = 0.0
     private var userPaused = false
@@ -62,21 +96,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         t.resume()
         timer = t
 
-        if !dryRun && !AXIsProcessTrusted() { askForPermission() }
+        if !dryRun && !Access.granted { askForPermission() }
     }
 
     private func askForPermission() {
-        // Adds the app to the Accessibility list. macOS only shows its own message the first
-        // time, so say what is needed on every launch until the permission is on.
-        let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        _ = AXIsProcessTrustedWithOptions([prompt: false] as CFDictionary)
+        // macOS only shows its own message the first time, so say what is needed on every launch.
         let alert = NSAlert()
         alert.messageText = "Auto Clicker can't click yet"
-        alert.informativeText = "Turn on the switch next to Auto Clicker in Accessibility settings. If the switch is already on, turn it off and on again.\n\nIt starts clicking \(Int(pauseSeconds)) seconds later, wherever your mouse is. Control+Shift pauses it."
+        alert.informativeText = Access.steps + "\n\nIt starts clicking \(Int(pauseSeconds)) seconds later, wherever your mouse is. Control+Shift pauses it."
         alert.addButton(withTitle: "Open Settings")
         alert.addButton(withTitle: "Quit")
+        alert.window.level = .floating
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
+            Access.request()
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         } else {
             NSApp.terminate(nil)
@@ -88,15 +121,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func tick() {
         let t = now
 
-        if !trusted {
-            guard dryRun || AXIsProcessTrusted() else {
-                askedForPermission = true
-                show("⚠️ Allow", "Turn on Auto Clicker in Accessibility settings")
-                return
+        if !dryRun && t >= nextAccessCheck {
+            nextAccessCheck = t + 1
+            let granted = Access.granted
+            if granted && !trusted {
+                // Right after permission is granted the mouse is still on that switch, so wait longer.
+                idleUntil = t + (askedForPermission ? pauseSeconds : startDelaySeconds)
+                askedForPermission = false
             }
-            trusted = true
-            // Right after permission is granted the mouse is still on that switch, so wait longer.
-            idleUntil = t + (askedForPermission ? pauseSeconds : startDelaySeconds)
+            if !granted { askedForPermission = true; releaseAll() }
+            trusted = granted
+        }
+        if dryRun && !trusted { trusted = true; idleUntil = t + startDelaySeconds }
+        guard trusted else {
+            show("⚠️ Allow", "Not allowed to click yet")
+            return
         }
 
         if hotkeyDown(t) {
@@ -195,6 +234,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print(String(format: "%.2f %@", now - launched, s))
         fflush(stdout)
     }
+}
+
+if CommandLine.arguments.contains("--check-access") {
+    print(Access.report)
+    exit(0)
 }
 
 let app = NSApplication.shared

@@ -18,7 +18,9 @@ The installer isn't signed, so Windows may say "Windows protected your PC". Clic
 
 1. Open the DMG and drag Auto Clicker to Applications.
 2. Open it. If macOS blocks it, go to System Settings > Privacy & Security and click **Open Anyway**.
-3. Turn on Auto Clicker in System Settings > Privacy & Security > Accessibility. It starts 30 seconds later.
+3. Allow it to click. It starts 30 seconds later.
+   - **macOS 27.3 or later:** System Settings > Privacy & Security > System & App Protection Override. Choose Auto Clicker and turn on **Control Your Entire Mac and All Apps**.
+   - **Older macOS:** System Settings > Privacy & Security > Accessibility. Turn on Auto Clicker.
 
 Some games don't allow auto clickers, so check the rules first.
 
